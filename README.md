@@ -16,7 +16,7 @@ Demon Tempo is a cold-blooded way to dance. Low to the ground, eyes half closed,
 
 ### Why 100
 
-- **100 is the edge.** A resting heart beats 60 to 100 times a minute. Demon Tempo sits on the last beat before the body starts to run.
+- **At 100 BPM, the demon comes.** Better to crawl in Hell than run in Heaven.
 - **100 is four fifths of 125.** A house track loses one fifth of its speed, and six minutes become seven and a half.
 - **100 leaves a gap.** There are 0.6 seconds between two kicks. The demon lives in there.
 
@@ -54,19 +54,15 @@ The first time takes a minute or two. After that, open the `Demon Tempo` folder 
 ## Use it
 
 1. Type the tempo you want, or press Enter for 100.
-2. Press Enter for demon, or type 2 to keep the key.
-3. Put your tracks in `Drop tracks here` and press Enter.
-4. Check the list. If a track says "not sure", press Enter on it. It plays, and you tap the space bar on the beat.
-5. Go down to START and press Enter. Your copies land in `Finished`.
+2. Put your tracks in `Drop tracks here` and press Enter.
+3. Check the list. If a track says "not sure", press Enter on it. It plays, and you tap the space bar on the beat.
+4. Go down to START and press Enter. Your copies land in `Finished`.
 
 Your original tracks are never changed.
 
-## Demon or keep the key
+## What happens to the sound
 
-| Mode | What you hear |
-|---|---|
-| Demon (default) | The pitch moves with the speed, like the pitch fader on a turntable. The sound stays intact. A 135 BPM track at 100 lands about 5 semitones lower. |
-| Keep the key | Master tempo: the speed changes and the pitch stays. The sound has to be rebuilt for that, so the track loses some quality. |
+The pitch moves with the speed, like the pitch fader on a turntable. A 135 BPM track at 100 lands about 5 semitones lower. There is no master tempo, because holding the pitch means rebuilding the sound, and that damages the track.
 
 ## Good to know
 
@@ -90,4 +86,4 @@ The code is in `src/`. `python3 build.py` packs it into the two files in `instal
 
 On 69 tracks checked against Rekordbox, the tempo was right on 55 and marked "not sure" on 21. Three were wrong without a warning. Between 110 and 140 BPM, all 34 were right. The settings were tuned on these same tracks.
 
-MIT license. The resampling and time stretching are done by [Pedalboard](https://github.com/spotify/pedalboard), which is installed separately under its own license.
+MIT license. The resampling is done by [Pedalboard](https://github.com/spotify/pedalboard), which is installed separately under its own license.

@@ -36,8 +36,8 @@ def make(folder):
     (folder / "Drop tracks here/notes.txt").write_text("hi")
 
 
-def check(folder, target, mode):
-    mark = f"_to{target}bpm" + ("_demon" if mode == "demon" else "")
+def check(folder, target):
+    mark = f"_to{target}bpm_demon"
     for name, bpm in BEATS.items():
         src = Path(name)
         out = folder / "Finished" / src.parent / f"{src.stem}{mark}{'.aiff' if src.suffix == '.mp3' else src.suffix}"
@@ -51,15 +51,15 @@ def check(folder, target, mode):
         spectrum = np.abs(np.fft.rfft(sound * np.hanning(len(sound))))
         hz = np.fft.rfftfreq(len(sound), 1 / RATE)
         near = (hz > 250) & (hz < 700)
-        tone, right = hz[near][np.argmax(spectrum[near])], TONE * (target / bpm if mode == "demon" else 1)
+        tone, right = hz[near][np.argmax(spectrum[near])], TONE * target / bpm
         assert abs(tone / right - 1) < 0.005, (name, tone, right)
         print(f"ok {out.name}: {seconds:.1f} s, {heard} BPM, tone {tone:.0f} Hz")
     tags = mutagen.File(folder / f"Finished/sub/tagged179{mark}.aiff").tags
     assert str(tags["TBPM"]) == str(target) and str(tags["TIT2"]) == "Tagged"
-    assert ("TKEY" in tags) == (mode == "keep-key")
+    assert "TKEY" not in tags
     assert not list((folder / "Finished").glob("broken*"))
 
 
 if __name__ == "__main__":
     folder = Path(sys.argv[2])
-    make(folder) if sys.argv[1] == "make" else check(folder, int(sys.argv[3]), sys.argv[4])
+    make(folder) if sys.argv[1] == "make" else check(folder, int(sys.argv[3]))

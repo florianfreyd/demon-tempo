@@ -1,4 +1,4 @@
-"""The default mode may change nothing but the speed: pure tones must come out pure. Runs on the tool's own Python."""
+"""The tool may change nothing but the speed: pure tones must come out pure. Runs on the tool's own Python."""
 import os
 import sys
 import tempfile
@@ -14,13 +14,12 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import demon  # noqa: E402
 
 RATE, BPM, TARGET = 44100, 126.3, 100
-MODE = sys.argv[1] if len(sys.argv) > 1 else demon.DEMON
 t = np.arange(RATE * 12) / RATE
 for hz in (60, 1000, 10000, 16000, 20000):
     src, dest = temp / f"{hz}.wav", temp / f"{hz}_out.wav"
     with AudioFile(str(src), "w", RATE, 2, bit_depth=24) as f:
         f.write(np.stack([0.5 * np.sin(2 * np.pi * hz * t)] * 2).astype(np.float32))
-    demon.convert(src, dest, BPM, TARGET, MODE)
+    demon.convert(src, dest, BPM, TARGET)
     with AudioFile(str(dest)) as f:
         assert f.samplerate == RATE and str(f.file_dtype) in ("int24", "int32"), f.file_dtype
         out = f.read(f.frames)[0][RATE:-RATE].astype(float)

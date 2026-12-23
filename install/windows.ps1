@@ -186,7 +186,7 @@ LOW, HIGH = 60, 160
 KEYS = {"[A": "up", "[B": "down", "OA": "up", "OB": "down"}
 WINDOWS_KEYS = {"H": "up", "P": "down"}
 NAMED = {"\r": "enter", "\n": "enter", "\x7f": "delete", "\x08": "delete", "\x1b": "esc", "\x03": "quit"}
-GREEN = "38;5;118"
+PURPLE = "38;5;98"  # reads equally well on a white and a black window
 
 
 def usable():
@@ -343,7 +343,7 @@ def review(tracks, excerpt, start):
                 note = "  <- no BPM found, skipped unless you set it" if not bpm else "  <- not sure" if other else ""
                 shown = f"{bpm:6.1f} BPM" if bpm else "     ? BPM"
                 lines.append((f"  {'>' if i == at else ' '} {shown}{note or '            '}   {paths[i].name}", "7" if i == at else "33" if note else ""))
-            lines += [("", ""), (f"  {'>' if at == len(paths) else ' '} {start}", "7" if at == len(paths) else GREEN), ("", ""),
+            lines += [("", ""), (f"  {'>' if at == len(paths) else ' '} {start}", "7" if at == len(paths) else PURPLE), ("", ""),
                       ("  UP/DOWN move    ENTER open a track, or start    S start now    Q quit", "2")]
             draw(lines)
             key = keys.read()
@@ -375,7 +375,7 @@ from pathlib import Path
 import mutagen
 import numpy as np
 from mutagen.id3 import APIC, ID3, TALB, TBPM, TCON, TDRC, TIT2, TPE1
-from pedalboard import Resample, time_stretch
+from pedalboard import Resample
 from pedalboard.io import AudioFile
 
 import bpm as finder
@@ -388,27 +388,29 @@ else:
     import fcntl
 
 DEFAULT = 100.0
-KEEP_KEY, DEMON = "keep-key", "demon"
 LOSSLESS = {".wav": ".wav", ".aif": ".aiff", ".aiff": ".aiff", ".aifc": ".aiff", ".flac": ".flac"}
 LOSSY = {".mp3", ".m4a", ".aac", ".ogg", ".mp4"}
 MAX_MINUTES = 20
 STALE_TAGS = ("GEOB", "PRIV", "TBPM", "TLEN")  # cue points and beat grids of DJ software would sit in the wrong place
 KEY_TAGS = ("TKEY", "initialkey", "key")  # wrong once the pitch has moved
 
-EYE = r"""
-             .-~~~~~~~~~-.
-         .-~'    .|.    '~-.
-      .-'       / | \       '-.
-    <(         (  |  )         )>
-      '-.       \ | /       .-'
-         '-.     '|'     .-'
-            '-.._____..-'
+CROSS = r"""
+                  +-------+
+                  |   T   |
+                  |       |
+                  |   E   |
+        +---------+       +---------+
+        |   D    E    M    O    N   |
+        +---------+       +---------+
+                  |       |
+                  |   P   |
+                  |       |
+                  |       |
+                  |   O   |
+                  +-------+
 
-         D E M O N   T E M P O
-     Slow it down until it crawls.
-
-  100 BPM: the last beat before the
-  body starts to run."""
+        At 100 BPM, the demon comes.
+ Better to crawl in Hell than run in Heaven."""
 
 BASE = Path(os.environ["DEMON_BASE"])
 APP = Path(os.environ["DEMON_APP"])
@@ -420,8 +422,8 @@ class Skip(Exception):
     """A track that cannot be converted, with the reason in plain words."""
 
 
-def green(text):
-    return f"\033[{screen.GREEN}m{text}\033[0m" if screen.usable() else text
+def purple(text):
+    return f"\033[{screen.PURPLE}m{text}\033[0m" if screen.usable() else text
 
 
 def say(text=""):
@@ -455,10 +457,10 @@ def out_ext(src):
     return LOSSLESS.get(src.suffix.lower(), ".aiff")
 
 
-def plan(sources, target, mode):
+def plan(sources, target):
     """Where each copy goes. Two tracks never share a name."""
     out, taken = {}, set()
-    mark = f"_to{target:g}bpm" + ("_demon" if mode == DEMON else "")
+    mark = f"_to{target:g}bpm_demon"
     for src in sources:
         folder, ext = DONE / src.parent.relative_to(INBOX), out_ext(src)
         dest = folder / f"{src.stem}{mark}{ext}"
@@ -518,9 +520,9 @@ def analyse(src):
     return decide(tag_bpm(src), heard, sure)
 
 
-def copy_tags(src, dest, target, mode):
+def copy_tags(src, dest, target):
     """Title, artist, cover and the rest, with the new BPM."""
-    stale = STALE_TAGS + (KEY_TAGS if mode == DEMON else ())
+    stale = STALE_TAGS + KEY_TAGS
     old, new = mutagen.File(src), mutagen.File(dest)
     if dest.suffix == ".flac":
         if old is not None and old.tags:
@@ -557,25 +559,22 @@ def copy_tags(src, dest, target, mode):
     new.save()
 
 
-def slowed(src, speed, mode):
-    """(sound at the new speed, sample rate). Demon only plays it slower, like a record, so the pitch moves too.
-    Keep-key rebuilds the sound to hold the pitch (master tempo), which blurs it: never the default."""
+def slowed(src, speed):
+    """(sound at the new speed, sample rate). It only plays slower, like a record, so the pitch moves too.
+    Never hold the pitch (master tempo): that rebuilds the sound and damages it."""
     with AudioFile(str(src)) as f:
         rate = f.samplerate
-        if mode == KEEP_KEY:
-            audio = f.read(f.frames)[:2]
-    if mode == DEMON:
-        # More samples per second, played back at the old rate: longer and deeper.
-        with AudioFile(str(src)).resampled_to(rate / speed, Resample.Quality.WindowedSinc64) as f:
-            audio = f.read(int(f.frames))[:2]
+    # More samples per second, played back at the old rate: longer and deeper.
+    with AudioFile(str(src)).resampled_to(rate / speed, Resample.Quality.WindowedSinc64) as f:
+        audio = f.read(int(f.frames))[:2]
     if not audio.size:
         raise Skip("there is no sound in it")
-    return (time_stretch(audio, rate, stretch_factor=speed) if mode == KEEP_KEY else audio), rate
+    return audio, rate
 
 
-def convert(src, dest, bpm, target, mode):
+def convert(src, dest, bpm, target):
     """Write the copy beside the program first, so that Finished only ever holds whole files."""
-    slow, rate = slowed(src, target / bpm, mode)
+    slow, rate = slowed(src, target / bpm)
     peak = float(np.abs(slow).max(initial=0))
     if peak > 0.999:
         slow *= 0.999 / peak
@@ -585,7 +584,7 @@ def convert(src, dest, bpm, target, mode):
     with AudioFile(str(part), "w", rate, slow.shape[0], bit_depth=24) as f:
         f.write(slow)
     try:
-        copy_tags(src, part, target, mode)
+        copy_tags(src, part, target)
     except Exception:
         pass  # the music matters more than its labels
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -669,33 +668,20 @@ def review(found, start):
 
 
 def setup():
-    """(target BPM, demon or keep-key), or None to quit."""
+    """The target BPM, or None to quit."""
     while True:
         answer = ask(f"\nWhat tempo do you want? Press Enter for {DEFAULT:g}, or type a number: ")
         if answer.lower() in ("q", "quit", "exit"):
             return None
         target = number(answer) if answer else DEFAULT
         if target:
-            break
+            return target
         say("  Type a number between 40 and 250, like 95.")
-    say()
-    say("Demon or keep the key?")
-    say("  1. Demon: like the pitch fader on a turntable. Slower means deeper, and the sound stays intact.")
-    say("  2. Keep the key: master tempo. The pitch stays, but the track loses some sound quality.")
-    while True:
-        answer = ask("Press Enter for demon, or type 2 to keep the key: ").lower()
-        if answer in ("q", "quit", "exit"):
-            return None
-        if answer in ("", "1", "demon", "d"):
-            return target, DEMON
-        if answer in ("2", "key", "k"):
-            return target, KEEP_KEY
-        say("  Type 1 or 2.")
 
 
-def one_round(crashed, target, mode):
+def one_round(crashed, target):
     sources, other = tracks()
-    places = plan(sources, target, mode)
+    places = plan(sources, target)
     todo = [s for s in sources if not places[s].exists()]
     if len(todo) < len(sources):
         say(f"\n{len(sources) - len(todo)} already done. (To redo one, delete its copy from Finished.)")
@@ -713,7 +699,7 @@ def one_round(crashed, target, mode):
             found[src] = guarded(src, lambda: analyse(src))
         except Exception as error:
             skipped.append((src, reason(error)))
-    chosen = review(found, f"START: {mode} copies at {target:g} BPM") if found else {}
+    chosen = review(found, f"START: demon copies at {target:g} BPM") if found else {}
     if chosen is None:
         return
     skipped += [(s, "no BPM") for s in found if s not in chosen]
@@ -721,7 +707,7 @@ def one_round(crashed, target, mode):
     for i, (src, bpm) in enumerate(chosen.items(), 1):
         say(f"  [{i}/{len(chosen)}] {src.name[:60]}: {bpm:.1f} to {target:g} BPM")
         try:
-            guarded(src, lambda: convert(src, places[src], bpm, target, mode))
+            guarded(src, lambda: convert(src, places[src], bpm, target))
             made += 1
         except OSError as error:
             if error.errno == errno.ENOSPC:
@@ -779,13 +765,13 @@ def main():
         busy_file.unlink()
     crashed = set(crash_file.read_text(encoding="utf-8").splitlines()) if crash_file.exists() else set()
     shutil.rmtree(TMP, ignore_errors=True)
-    say(green(EYE))
+    say(purple(CROSS))
     choice = setup()
     if choice:
         INBOX.mkdir(parents=True, exist_ok=True)
         DONE.mkdir(parents=True, exist_ok=True)
         where = f"your Desktop > {BASE.name}" if BASE.parent.name == "Desktop" else str(BASE)
-        say(green("\nFeed me."))
+        say(purple("\nFeed me."))
         say(f"""
   1. A window just opened. Drag your tracks into the
      folder "Drop tracks here" (whole folders work too).
@@ -804,7 +790,7 @@ def main():
         if answer == "t":
             choice = setup()
             continue
-        one_round(crashed, *choice)
+        one_round(crashed, choice)
     launcher = "Start.bat" if screen.WINDOWS else "Start.command"
     say(f"\nBack to the cave. Next time, double-click \"{launcher}\" in the \"Demon Tempo\" folder.")
     return 0

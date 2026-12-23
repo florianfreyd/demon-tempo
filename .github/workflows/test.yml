@@ -31,9 +31,9 @@ jobs:
           base="$HOME/Desktop/Demon Tempo"
           py="$HOME/Library/Application Support/DemonTempo/runtime/venv/bin/python"
           "$py" tests/tracks.py make "$base"
-          printf '\n\n\n\nt\n90\n2\n\n\nq\n' | /bin/bash "$base/Start.command"
-          "$py" tests/tracks.py check "$base" 100 demon
-          "$py" tests/tracks.py check "$base" 90 keep-key
+          printf '\n\n\nt\n90\n\n\nq\n' | /bin/bash "$base/Start.command"
+          "$py" tests/tracks.py check "$base" 100
+          "$py" tests/tracks.py check "$base" 90
           "$py" tests/quality.py
   windows:
     runs-on: windows-latest
@@ -55,12 +55,12 @@ jobs:
           $base = Join-Path ([Environment]::GetFolderPath("Desktop")) "Demon Tempo"
           $py = "$env:LOCALAPPDATA\DemonTempo\runtime\venv\Scripts\python.exe"
           & $py tests/tracks.py make $base
-          [IO.File]::WriteAllText("$env:TEMP\keys.txt", "`n`n`n`nt`n90`n2`n`n`nq`n")
+          [IO.File]::WriteAllText("$env:TEMP\keys.txt", "`n`n`nt`n90`n`n`nq`n")
           cmd /c "`"$base\Start.bat`" < %TEMP%\keys.txt"
           Get-Content "$env:LOCALAPPDATA\DemonTempo\log.txt"
-          & $py tests/tracks.py check $base 100 demon
+          & $py tests/tracks.py check $base 100
           if ($LASTEXITCODE) { exit 1 }
-          & $py tests/tracks.py check $base 90 keep-key
+          & $py tests/tracks.py check $base 90
           if ($LASTEXITCODE) { exit 1 }
           & $py tests/quality.py
           if ($LASTEXITCODE) { exit 1 }
