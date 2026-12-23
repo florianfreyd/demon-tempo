@@ -29,19 +29,17 @@ STALE_TAGS = ("GEOB", "PRIV", "TBPM", "TLEN")  # cue points and beat grids of DJ
 KEY_TAGS = ("TKEY", "initialkey", "key")  # wrong once the pitch has moved
 
 CROSS = r"""
-                  +-------+
-                  |   T   |
-                  |       |
-                  |   E   |
-        +---------+       +---------+
-        |   D    E    M    O    N   |
-        +---------+       +---------+
-                  |       |
-                  |   P   |
-                  |       |
-                  |       |
-                  |   O   |
-                  +-------+
+                    +---+
+                    | T |
+                    |   |
+                    | E |
+            +-------+   +-------+
+            | D   E   M   O   N |
+            +-------+   +-------+
+                    | P |
+                    |   |
+                    | O |
+                    +---+
 
         At 100 BPM, the demon comes.
  Better to crawl in Hell than run in Heaven."""
@@ -56,8 +54,8 @@ class Skip(Exception):
     """A track that cannot be converted, with the reason in plain words."""
 
 
-def purple(text):
-    return f"\033[{screen.PURPLE}m{text}\033[0m" if screen.usable() else text
+def red(text):
+    return f"\033[{screen.RED}m{text}\033[0m" if screen.usable() else text
 
 
 def say(text=""):
@@ -399,13 +397,13 @@ def main():
         busy_file.unlink()
     crashed = set(crash_file.read_text(encoding="utf-8").splitlines()) if crash_file.exists() else set()
     shutil.rmtree(TMP, ignore_errors=True)
-    say(purple(CROSS))
+    say(red(CROSS))
     choice = setup()
     if choice:
         INBOX.mkdir(parents=True, exist_ok=True)
         DONE.mkdir(parents=True, exist_ok=True)
         where = f"your Desktop > {BASE.name}" if BASE.parent.name == "Desktop" else str(BASE)
-        say(purple("\nFeed me."))
+        say(red("\nFeed me."))
         say(f"""
   1. A window just opened. Drag your tracks into the
      folder "Drop tracks here" (whole folders work too).

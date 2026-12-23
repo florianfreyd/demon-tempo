@@ -186,7 +186,7 @@ LOW, HIGH = 60, 160
 KEYS = {"[A": "up", "[B": "down", "OA": "up", "OB": "down"}
 WINDOWS_KEYS = {"H": "up", "P": "down"}
 NAMED = {"\r": "enter", "\n": "enter", "\x7f": "delete", "\x08": "delete", "\x1b": "esc", "\x03": "quit"}
-PURPLE = "38;5;98"  # reads equally well on a white and a black window
+RED = "38;5;160"  # readable on a white and a black window
 
 
 def usable():
@@ -343,7 +343,7 @@ def review(tracks, excerpt, start):
                 note = "  <- no BPM found, skipped unless you set it" if not bpm else "  <- not sure" if other else ""
                 shown = f"{bpm:6.1f} BPM" if bpm else "     ? BPM"
                 lines.append((f"  {'>' if i == at else ' '} {shown}{note or '            '}   {paths[i].name}", "7" if i == at else "33" if note else ""))
-            lines += [("", ""), (f"  {'>' if at == len(paths) else ' '} {start}", "7" if at == len(paths) else PURPLE), ("", ""),
+            lines += [("", ""), (f"  {'>' if at == len(paths) else ' '} {start}", "7" if at == len(paths) else RED), ("", ""),
                       ("  UP/DOWN move    ENTER open a track, or start    S start now    Q quit", "2")]
             draw(lines)
             key = keys.read()
@@ -395,19 +395,17 @@ STALE_TAGS = ("GEOB", "PRIV", "TBPM", "TLEN")  # cue points and beat grids of DJ
 KEY_TAGS = ("TKEY", "initialkey", "key")  # wrong once the pitch has moved
 
 CROSS = r"""
-                  +-------+
-                  |   T   |
-                  |       |
-                  |   E   |
-        +---------+       +---------+
-        |   D    E    M    O    N   |
-        +---------+       +---------+
-                  |       |
-                  |   P   |
-                  |       |
-                  |       |
-                  |   O   |
-                  +-------+
+                    +---+
+                    | T |
+                    |   |
+                    | E |
+            +-------+   +-------+
+            | D   E   M   O   N |
+            +-------+   +-------+
+                    | P |
+                    |   |
+                    | O |
+                    +---+
 
         At 100 BPM, the demon comes.
  Better to crawl in Hell than run in Heaven."""
@@ -422,8 +420,8 @@ class Skip(Exception):
     """A track that cannot be converted, with the reason in plain words."""
 
 
-def purple(text):
-    return f"\033[{screen.PURPLE}m{text}\033[0m" if screen.usable() else text
+def red(text):
+    return f"\033[{screen.RED}m{text}\033[0m" if screen.usable() else text
 
 
 def say(text=""):
@@ -765,13 +763,13 @@ def main():
         busy_file.unlink()
     crashed = set(crash_file.read_text(encoding="utf-8").splitlines()) if crash_file.exists() else set()
     shutil.rmtree(TMP, ignore_errors=True)
-    say(purple(CROSS))
+    say(red(CROSS))
     choice = setup()
     if choice:
         INBOX.mkdir(parents=True, exist_ok=True)
         DONE.mkdir(parents=True, exist_ok=True)
         where = f"your Desktop > {BASE.name}" if BASE.parent.name == "Desktop" else str(BASE)
-        say(purple("\nFeed me."))
+        say(red("\nFeed me."))
         say(f"""
   1. A window just opened. Drag your tracks into the
      folder "Drop tracks here" (whole folders work too).

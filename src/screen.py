@@ -18,7 +18,7 @@ LOW, HIGH = 60, 160
 KEYS = {"[A": "up", "[B": "down", "OA": "up", "OB": "down"}
 WINDOWS_KEYS = {"H": "up", "P": "down"}
 NAMED = {"\r": "enter", "\n": "enter", "\x7f": "delete", "\x08": "delete", "\x1b": "esc", "\x03": "quit"}
-PURPLE = "38;5;98"  # reads equally well on a white and a black window
+RED = "38;5;160"  # readable on a white and a black window
 
 
 def usable():
@@ -175,7 +175,7 @@ def review(tracks, excerpt, start):
                 note = "  <- no BPM found, skipped unless you set it" if not bpm else "  <- not sure" if other else ""
                 shown = f"{bpm:6.1f} BPM" if bpm else "     ? BPM"
                 lines.append((f"  {'>' if i == at else ' '} {shown}{note or '            '}   {paths[i].name}", "7" if i == at else "33" if note else ""))
-            lines += [("", ""), (f"  {'>' if at == len(paths) else ' '} {start}", "7" if at == len(paths) else PURPLE), ("", ""),
+            lines += [("", ""), (f"  {'>' if at == len(paths) else ' '} {start}", "7" if at == len(paths) else RED), ("", ""),
                       ("  UP/DOWN move    ENTER open a track, or start    S start now    Q quit", "2")]
             draw(lines)
             key = keys.read()
