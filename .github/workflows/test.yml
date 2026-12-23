@@ -32,8 +32,9 @@ jobs:
           py="$HOME/Library/Application Support/DemonTempo/runtime/venv/bin/python"
           "$py" tests/tracks.py make "$base"
           printf '\n\n\n\nt\n90\n2\n\n\nq\n' | /bin/bash "$base/Start.command"
-          "$py" tests/tracks.py check "$base" 100 clean
-          "$py" tests/tracks.py check "$base" 90 demon
+          "$py" tests/tracks.py check "$base" 100 demon
+          "$py" tests/tracks.py check "$base" 90 keep-key
+          "$py" tests/quality.py
   windows:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -57,9 +58,11 @@ jobs:
           [IO.File]::WriteAllText("$env:TEMP\keys.txt", "`n`n`n`nt`n90`n2`n`n`nq`n")
           cmd /c "`"$base\Start.bat`" < %TEMP%\keys.txt"
           Get-Content "$env:LOCALAPPDATA\DemonTempo\log.txt"
-          & $py tests/tracks.py check $base 100 clean
+          & $py tests/tracks.py check $base 100 demon
           if ($LASTEXITCODE) { exit 1 }
-          & $py tests/tracks.py check $base 90 demon
+          & $py tests/tracks.py check $base 90 keep-key
+          if ($LASTEXITCODE) { exit 1 }
+          & $py tests/quality.py
           if ($LASTEXITCODE) { exit 1 }
       - name: Repair a broken install, then use the keyboard
         shell: pwsh
@@ -74,5 +77,5 @@ jobs:
           python -m pip install -q pywinpty
           python tests/keyboard_windows.py install\windows.ps1
           if ($LASTEXITCODE) { exit 1 }
-          python -c "import wave,sys; s=wave.open(sys.argv[1]); t=s.getnframes()/s.getframerate(); print(t); assert abs(t-45)<.2" "$base\Finished\one_to100bpm.wav"
+          python -c "import wave,sys; s=wave.open(sys.argv[1]); t=s.getnframes()/s.getframerate(); print(t); assert abs(t-45)<.2" "$base\Finished\one_to100bpm_demon.wav"
           if ($LASTEXITCODE) { exit 1 }

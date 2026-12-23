@@ -39,7 +39,7 @@ def step(keys, expect, timeout=90):
 
 
 step("", "What tempo")
-step("\r", "Clean or demon")
+step("\r", "Demon or keep the key")
 step("\r", "Feed me")
 step("\r", "START:")
 step("\x1b[A", "START:")

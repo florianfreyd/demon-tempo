@@ -374,7 +374,7 @@ from pathlib import Path
 import mutagen
 import numpy as np
 from mutagen.id3 import APIC, ID3, TALB, TBPM, TCON, TDRC, TIT2, TPE1
-from pedalboard import time_stretch
+from pedalboard import Resample, time_stretch
 from pedalboard.io import AudioFile
 
 import bpm as finder
@@ -387,7 +387,7 @@ else:
     import fcntl
 
 DEFAULT = 100.0
-CLEAN, DEMON = "clean", "demon"
+KEEP_KEY, DEMON = "keep-key", "demon"
 LOSSLESS = {".wav": ".wav", ".aif": ".aiff", ".aiff": ".aiff", ".aifc": ".aiff", ".flac": ".flac"}
 LOSSY = {".mp3", ".m4a", ".aac", ".ogg", ".mp4"}
 MAX_MINUTES = 20
@@ -450,14 +450,8 @@ def tracks():
 
 
 def out_ext(src):
-    ext = src.suffix.lower()
-    if ext in (".m4a", ".mp4"):
-        try:
-            if mutagen.File(src).info.codec == "alac":
-                return ".aiff"
-        except Exception:
-            pass
-    return LOSSLESS.get(ext, ".mp3")
+    """Always lossless: saving an MP3 as MP3 again would lose quality a second time."""
+    return LOSSLESS.get(src.suffix.lower(), ".aiff")
 
 
 def plan(sources, target, mode):
@@ -563,36 +557,31 @@ def copy_tags(src, dest, target, mode):
 
 
 def slowed(src, speed, mode):
-    """(sound at the new speed, sample rate, sample type). Clean keeps the pitch; demon lets it move with the speed, like a record."""
+    """(sound at the new speed, sample rate). Demon only plays it slower, like a record, so the pitch moves too.
+    Keep-key rebuilds the sound to hold the pitch (master tempo), which blurs it: never the default."""
     with AudioFile(str(src)) as f:
-        rate, kind = f.samplerate, str(f.file_dtype)
-        if mode == CLEAN:
+        rate = f.samplerate
+        if mode == KEEP_KEY:
             audio = f.read(f.frames)[:2]
     if mode == DEMON:
         # More samples per second, played back at the old rate: longer and deeper.
-        with AudioFile(str(src)).resampled_to(rate / speed) as f:
+        with AudioFile(str(src)).resampled_to(rate / speed, Resample.Quality.WindowedSinc64) as f:
             audio = f.read(int(f.frames))[:2]
     if not audio.size:
         raise Skip("there is no sound in it")
-    return (time_stretch(audio, rate, stretch_factor=speed) if mode == CLEAN else audio), rate, kind
+    return (time_stretch(audio, rate, stretch_factor=speed) if mode == KEEP_KEY else audio), rate
 
 
 def convert(src, dest, bpm, target, mode):
     """Write the copy beside the program first, so that Finished only ever holds whole files."""
-    slow, rate, kind = slowed(src, target / bpm, mode)
+    slow, rate = slowed(src, target / bpm, mode)
     peak = float(np.abs(slow).max(initial=0))
     if peak > 0.999:
         slow *= 0.999 / peak
-    if dest.suffix == ".mp3":
-        extra = {"quality": 320}
-        if rate not in (32000, 44100, 48000):
-            raise Skip(f"MP3 cannot hold its sample rate ({rate:g} Hz)")
-    else:
-        extra = {"bit_depth": 16 if kind in ("int16", "int8") else 24}
     TMP.mkdir(parents=True, exist_ok=True)
     part = TMP / f"part{dest.suffix}"
     part.unlink(missing_ok=True)
-    with AudioFile(str(part), "w", rate, slow.shape[0], **extra) as f:
+    with AudioFile(str(part), "w", rate, slow.shape[0], bit_depth=24) as f:
         f.write(slow)
     try:
         copy_tags(src, part, target, mode)
@@ -679,7 +668,7 @@ def review(found, start):
 
 
 def setup():
-    """(target BPM, clean or demon), or None to quit."""
+    """(target BPM, demon or keep-key), or None to quit."""
     while True:
         answer = ask(f"\nWhat tempo do you want? Press Enter for {DEFAULT:g}, or type a number: ")
         if answer.lower() in ("q", "quit", "exit"):
@@ -689,17 +678,17 @@ def setup():
             break
         say("  Type a number between 40 and 250, like 95.")
     say()
-    say("Clean or demon?")
-    say("  1. Clean: only the speed changes. Voices sound normal.")
-    say("  2. Demon: the pitch moves with the speed, like a record. Slower means deeper and darker.")
+    say("Demon or keep the key?")
+    say("  1. Demon: like the pitch fader on a turntable. Slower means deeper, and the sound stays intact.")
+    say("  2. Keep the key: master tempo. The pitch stays, but the track loses some sound quality.")
     while True:
-        answer = ask("Press Enter for clean, or type 2 for demon: ").lower()
+        answer = ask("Press Enter for demon, or type 2 to keep the key: ").lower()
         if answer in ("q", "quit", "exit"):
             return None
-        if answer in ("", "1", "clean", "c"):
-            return target, CLEAN
-        if answer in ("2", "demon", "d"):
+        if answer in ("", "1", "demon", "d"):
             return target, DEMON
+        if answer in ("2", "key", "k"):
+            return target, KEEP_KEY
         say("  Type 1 or 2.")
 
 

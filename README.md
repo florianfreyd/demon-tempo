@@ -2,7 +2,7 @@
 
 **Slow it down until it crawls.**
 
-Demon Tempo takes your tracks and drags them to 100 BPM, or any tempo you choose. Kicks get heavy, grooves turn reptilian, and in demon mode the voices sink with the speed.
+Demon Tempo takes your tracks and drags them to 100 BPM, or any tempo you choose. Kicks get heavy, grooves turn reptilian, and the voices sink with the speed.
 
 You need no music software and no coding. Paste one line, drop your tracks in a folder, press Enter.
 
@@ -54,23 +54,23 @@ The first time takes a minute or two. After that, open the `Demon Tempo` folder 
 ## Use it
 
 1. Type the tempo you want, or press Enter for 100.
-2. Pick clean or demon.
+2. Press Enter for demon, or type 2 to keep the key.
 3. Put your tracks in `Drop tracks here` and press Enter.
 4. Check the list. If a track says "not sure", press Enter on it. It plays, and you tap the space bar on the beat.
 5. Go down to START and press Enter. Your copies land in `Finished`.
 
 Your original tracks are never changed.
 
-## Clean or demon
+## Demon or keep the key
 
 | Mode | What you hear |
 |---|---|
-| Clean | The speed changes and the pitch stays. Voices sound normal. |
-| Demon | The pitch moves with the speed, like a record played too slow. A 135 BPM track at 100 lands about 5 semitones lower. |
+| Demon (default) | The pitch moves with the speed, like the pitch fader on a turntable. The sound stays intact. A 135 BPM track at 100 lands about 5 semitones lower. |
+| Keep the key | Master tempo: the speed changes and the pitch stays. The sound has to be rebuilt for that, so the track loses some quality. |
 
 ## Good to know
 
-- It reads WAV, AIFF, FLAC, MP3, M4A and OGG. Lossless tracks stay lossless, the others come out as MP3 at 320 kbps.
+- It reads WAV, AIFF, FLAC, MP3, M4A and OGG. Copies are always lossless, 24-bit: WAV and FLAC keep their format, everything else comes out as AIFF. An MP3 is never compressed a second time, so its copy is a bigger file.
 - Title, artist and cover are kept. Cue points and beat grids are left out, because they would sit in the wrong place.
 - It guesses tempos between 60 and 160 BPM and prefers the slower count. You can type any BPM from 40 to 250.
 - Tracks longer than 20 minutes and copy-protected files are skipped, and it tells you why.
@@ -90,4 +90,4 @@ The code is in `src/`. `python3 build.py` packs it into the two files in `instal
 
 On 69 tracks checked against Rekordbox, the tempo was right on 55 and marked "not sure" on 21. Three were wrong without a warning. Between 110 and 140 BPM, all 34 were right. The settings were tuned on these same tracks.
 
-MIT license. The time stretching is done by [Pedalboard](https://github.com/spotify/pedalboard), which is installed separately under its own license.
+MIT license. The resampling and time stretching are done by [Pedalboard](https://github.com/spotify/pedalboard), which is installed separately under its own license.

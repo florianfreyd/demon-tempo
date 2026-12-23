@@ -40,7 +40,7 @@ def check(folder, target, mode):
     mark = f"_to{target}bpm" + ("_demon" if mode == "demon" else "")
     for name, bpm in BEATS.items():
         src = Path(name)
-        out = folder / "Finished" / src.parent / f"{src.stem}{mark}{src.suffix}"
+        out = folder / "Finished" / src.parent / f"{src.stem}{mark}{'.aiff' if src.suffix == '.mp3' else src.suffix}"
         with AudioFile(str(out)) as f:
             seconds, sound = f.frames / f.samplerate, f.read(f.frames)[0]
         want = 40 * bpm / target
@@ -56,7 +56,7 @@ def check(folder, target, mode):
         print(f"ok {out.name}: {seconds:.1f} s, {heard} BPM, tone {tone:.0f} Hz")
     tags = mutagen.File(folder / f"Finished/sub/tagged179{mark}.aiff").tags
     assert str(tags["TBPM"]) == str(target) and str(tags["TIT2"]) == "Tagged"
-    assert ("TKEY" in tags) == (mode == "clean")
+    assert ("TKEY" in tags) == (mode == "keep-key")
     assert not list((folder / "Finished").glob("broken*"))
 
 
