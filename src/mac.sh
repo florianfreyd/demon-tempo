@@ -38,7 +38,10 @@ main() {
   install() {
     export UV_CACHE_DIR="$RT/cache" UV_PYTHON_INSTALL_DIR="$RT/python" UV_UNMANAGED_INSTALL="$RT/bin" UV_NO_CONFIG=1
     unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
-    mkdir -p "$RT" &&
+    # uv calls install_name_tool, which this program does not need. On a Mac without Apple's developer tools,
+    # that call opens a popup and downloads them. This stand-in does nothing, so the popup never shows.
+    mkdir -p "$RT/quiet" && printf '#!/bin/sh\nexit 0\n' >"$RT/quiet/install_name_tool" && chmod +x "$RT/quiet/install_name_tool" &&
+    export PATH="$RT/quiet:$PATH" &&
     curl -fsSL --retry 3 --connect-timeout 20 "https://astral.sh/uv/@UV@/install.sh" -o "$RT/uv.sh" &&
     sh "$RT/uv.sh" &&
     "$RT/bin/uv" venv --clear --managed-python --python 3.12 "$RT/venv" &&

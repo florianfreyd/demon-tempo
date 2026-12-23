@@ -38,6 +38,8 @@ Demon Tempo is a cold-blooded way to dance. Low to the ground, eyes half closed,
 curl -fsSL https://raw.githubusercontent.com/florianfreyd/demon-tempo/main/install/mac.sh -o /tmp/demon.sh && bash /tmp/demon.sh
 ```
 
+Your Mac may warn you about pasting into Terminal. It does that because pasted commands can be harmful, so only paste lines from people you trust. The code behind this one is on this page for anyone to read.
+
 ### Windows
 
 1. Press the Windows key, type `PowerShell`, press Enter.

@@ -20,7 +20,14 @@ jobs:
       - run: python3 build.py --check
       - name: Install, convert, check
         run: |
-          printf 'q\n' | /bin/bash install/mac.sh
+          # A Mac without Apple's developer tools shows a popup when one of these runs. None may be called.
+          mkdir -p "$RUNNER_TEMP/trap"
+          for tool in install_name_tool xcrun python3 git clang cc make ld otool lipo strip; do
+            printf '#!/bin/sh\necho %s >>"$RUNNER_TEMP/called"\nexit 1\n' "$tool" >"$RUNNER_TEMP/trap/$tool"
+            chmod +x "$RUNNER_TEMP/trap/$tool"
+          done
+          printf 'q\n' | PATH="$RUNNER_TEMP/trap:/usr/bin:/bin:/usr/sbin:/sbin" /bin/bash install/mac.sh
+          if [ -e "$RUNNER_TEMP/called" ]; then cat "$RUNNER_TEMP/called"; exit 1; fi
           base="$HOME/Desktop/Demon Tempo"
           py="$HOME/Library/Application Support/DemonTempo/runtime/venv/bin/python"
           "$py" tests/tracks.py make "$base"
