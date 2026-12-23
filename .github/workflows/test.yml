@@ -1,0 +1,71 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    env:
+      DEMON_QUIET: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py --check
+      - name: Install, convert, check
+        run: |
+          printf 'q\n' | /bin/bash install/mac.sh
+          base="$HOME/Desktop/Demon Tempo"
+          py="$HOME/Library/Application Support/DemonTempo/runtime/venv/bin/python"
+          "$py" tests/tracks.py make "$base"
+          printf '\n\n\n\nt\n90\n2\n\n\nq\n' | /bin/bash "$base/Start.command"
+          "$py" tests/tracks.py check "$base" 100 clean
+          "$py" tests/tracks.py check "$base" 90 demon
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      DEMON_QUIET: "1"
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+      - run: python build.py --check
+      - name: Install
+        run: echo q| powershell -NoProfile -ExecutionPolicy Bypass -File install\windows.ps1
+      - name: Convert from Start.bat, check
+        shell: pwsh
+        run: |
+          $base = Join-Path ([Environment]::GetFolderPath("Desktop")) "Demon Tempo"
+          $py = "$env:LOCALAPPDATA\DemonTempo\runtime\venv\Scripts\python.exe"
+          & $py tests/tracks.py make $base
+          [IO.File]::WriteAllText("$env:TEMP\keys.txt", "`n`n`n`nt`n90`n2`n`n`nq`n")
+          cmd /c "`"$base\Start.bat`" < %TEMP%\keys.txt"
+          Get-Content "$env:LOCALAPPDATA\DemonTempo\log.txt"
+          & $py tests/tracks.py check $base 100 clean
+          if ($LASTEXITCODE) { exit 1 }
+          & $py tests/tracks.py check $base 90 demon
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Repair a broken install, then use the keyboard
+        shell: pwsh
+        env:
+          DEMON_QUIET: ""
+        run: |
+          $base = Join-Path ([Environment]::GetFolderPath("Desktop")) "Demon Tempo"
+          $site = "$env:LOCALAPPDATA\DemonTempo\runtime\venv\Lib\site-packages"
+          Remove-Item "$site\numpy" -Recurse -Force
+          Remove-Item "$base\Drop tracks here\*", "$base\Finished\*" -Recurse -Force
+          & python tests/tracks_simple.py "$base\Drop tracks here\one.wav"
+          python -m pip install -q pywinpty
+          python tests/keyboard_windows.py install\windows.ps1
+          if ($LASTEXITCODE) { exit 1 }
+          python -c "import wave,sys; s=wave.open(sys.argv[1]); t=s.getnframes()/s.getframerate(); print(t); assert abs(t-45)<.2" "$base\Finished\one_to100bpm.wav"
+          if ($LASTEXITCODE) { exit 1 }
