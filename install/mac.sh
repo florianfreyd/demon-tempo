@@ -34,7 +34,7 @@ main() {
     cp "$self" "$BASE/Start.command" && chmod +x "$BASE/Start.command"
   fi
 
-  healthy() { [ -x "$PY" ] && "$PY" -c 'import numpy, mutagen, pedalboard.io' >>"$LOG" 2>&1; }
+  healthy() { [ -x "$PY" ] && "$PY" -I -c 'import numpy, mutagen, pedalboard.io' >>"$LOG" 2>&1; }
   install() {
     export UV_CACHE_DIR="$RT/cache" UV_PYTHON_INSTALL_DIR="$RT/python" UV_UNMANAGED_INSTALL="$RT/bin" UV_NO_CONFIG=1
     unset PYTHONPATH PYTHONHOME VIRTUAL_ENV

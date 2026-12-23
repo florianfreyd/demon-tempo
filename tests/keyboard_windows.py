@@ -32,6 +32,8 @@ def step(keys, expect, timeout=90):
             time.sleep(0.5)
             return
         time.sleep(0.1)
+    log = os.path.expandvars(r"%LOCALAPPDATA%\DemonTempo\log.txt")
+    print(open(log, encoding="utf-8", errors="replace").read()[-3000:].encode("ascii", "replace").decode())
     print(seen[0][-3000:].encode("ascii", "replace").decode())
     sys.exit(f"no {expect!r} after {keys!r}")
 

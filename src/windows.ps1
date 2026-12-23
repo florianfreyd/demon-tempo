@@ -7,6 +7,8 @@ param([string]$Folder = "")
 $ErrorActionPreference = "Continue"
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+# Started from PowerShell 7, this older PowerShell would inherit module paths it cannot use.
+$env:PSModulePath = (Join-Path $PSHOME "Modules") + ";" + (Join-Path $env:ProgramFiles "WindowsPowerShell\Modules")
 $App = Join-Path $env:LOCALAPPDATA "DemonTempo"
 $Rt = Join-Path $App "runtime"
 $Py = Join-Path $Rt "venv\Scripts\python.exe"
@@ -31,7 +33,7 @@ function Test-Folder($Path) {
 
 function Test-Install {
   if (-not (Test-Path -LiteralPath $Py)) { return $false }
-  Write-Log (& $Py -c "import numpy, mutagen, pedalboard.io" 2>&1)
+  Write-Log (& $Py -I -c "import numpy, mutagen, pedalboard.io" 2>&1)
   return $LASTEXITCODE -eq 0
 }
 
@@ -45,7 +47,7 @@ function Install-Runtime {
     [IO.Directory]::CreateDirectory($Rt) | Out-Null
     Invoke-WebRequest -UseBasicParsing "https://astral.sh/uv/@UV@/install.ps1" -OutFile (Join-Path $Rt "uv.ps1") -ErrorAction Stop
   } catch { Write-Log $_; return }
-  Write-Log (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Rt "uv.ps1") 2>&1)
+  Write-Log (& (Join-Path $PSHOME "powershell.exe") -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Rt "uv.ps1") 2>&1)
   if (-not (Test-Path -LiteralPath $Uv)) { return }
   # The Intel build on every PC: Windows on Arm runs it too, and the audio library has no Arm build.
   Write-Log (& $Uv venv --clear --managed-python --python cpython-3.12-windows-x86_64 (Join-Path $Rt "venv") 2>&1)
@@ -107,7 +109,7 @@ if (-not $Base) {
 
 $Kept = Join-Path $App "demon.ps1"
 if ($PSCommandPath -ne $Kept) { Copy-Item -LiteralPath $PSCommandPath -Destination $Kept -Force }
-$Bat = "@echo off`r`ntitle Demon Tempo`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%LOCALAPPDATA%\DemonTempo\demon.ps1`" -Folder `"%~dp0.`"`r`n"
+$Bat = "@echo off`r`ntitle Demon Tempo`r`n`"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -File `"%LOCALAPPDATA%\DemonTempo\demon.ps1`" -Folder `"%~dp0.`"`r`n"
 [IO.File]::WriteAllText((Join-Path $Base "Start.bat"), $Bat, [Text.Encoding]::ASCII)
 
 $env:DEMON_BASE = $Base
