@@ -405,7 +405,10 @@ EYE = r"""
             '-.._____..-'
 
          D E M O N   T E M P O
-     Slow it down until it crawls."""
+     Slow it down until it crawls.
+
+  100 BPM: the last beat before the
+  body starts to run."""
 
 BASE = Path(os.environ["DEMON_BASE"])
 APP = Path(os.environ["DEMON_APP"])

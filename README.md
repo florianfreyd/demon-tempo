@@ -6,6 +6,27 @@ Demon Tempo takes your tracks and drags them to 100 BPM, or any tempo you choose
 
 You need no music software and no coding. Paste one line, drop your tracks in a folder, press Enter.
 
+## The manifesto
+
+Everyone is speeding up. We go down.
+
+Take a club track at 125 and drag it to 100. Every kick has more room around it. The bass has time to coil. Details that flew past start looking back at you.
+
+Demon Tempo is a cold-blooded way to dance. Low to the ground, eyes half closed, in no hurry at all.
+
+### Why 100
+
+- **100 is the edge.** A resting heart beats 60 to 100 times a minute. Demon Tempo sits on the last beat before the body starts to run.
+- **100 is four fifths of 125.** A house track loses one fifth of its speed, and six minutes become seven and a half.
+- **100 leaves a gap.** There are 0.6 seconds between two kicks. The demon lives in there.
+
+### The rules
+
+1. Slow it down until it crawls.
+2. Let the kick breathe.
+3. If the voice turns evil, keep it.
+4. Nobody asks for it faster.
+
 ## Get it
 
 ### Mac
